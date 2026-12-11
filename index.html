@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бот-копирайтер для новостных сообществ — 20–30 постов в день без копирайтеров</title>
+<meta name="description" content="Бот делает рерайт новости меньше чем за минуту и сразу публикует на всех площадках. Работает 24/7, добавляется в копирайтеры — без доступа к сообществу. Три дня — бесплатно.">
+
+<!--
+  СТАТУС: контакт Telegram проставлен (t.me/Talionbross, 5 ссылок).
+
+  ЧТО ЕЩЁ НУЖНО СДЕЛАТЬ ПЕРЕД ПУБЛИКАЦИЕЙ:
+  1. Ссылки на паблики уже стоят (Волгоград, Белгород, Красноярск).
+     Проверить перед публикацией, что ленты живые — на них будут кликать.
+  2. Условия пробного периода — сейчас три дня, платно с четвёртого.
+  3. Любые цифры (постов в день, число пабликов) — только те,
+     которые можете подтвердить.
+
+  ВАЖНО ПРО ЧЕСТНОСТЬ: не обещать «эффективнее 100% сотрудников».
+  Такие абсолютные фразы убивают доверие у владельца паблика с опытом.
+-->
+
+<style>
+  :root{
+    --bg:#121417;
+    --surface:#171A1F;
+    --panel:#1C2027;
+    --panel2:#222732;
+    --border:#2E3542;
+    --text:#EDEAE4;
+    --muted:#9AA3B2;
+    --accent:#F0A54A;
+    --accent-2:#6FBF8B;
+    --radius:16px;
+    --max:1040px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--bg);color:var(--text);
+    font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+  h1,h2,h3{margin:0;line-height:1.18;letter-spacing:-0.015em}
+  h1{font-size:clamp(30px,5vw,50px);font-weight:700}
+  h2{font-size:clamp(24px,3.4vw,34px);font-weight:700}
+  h3{font-size:19px;font-weight:700}
+  p{margin:0}
+  a{color:inherit}
+
+  .nav{position:sticky;top:0;z-index:20;background:rgba(18,20,23,.86);backdrop-filter:saturate(140%) blur(10px);border-bottom:1px solid var(--border)}
+  .nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700}
+  .brand .dot{width:10px;height:10px;border-radius:3px;background:var(--accent);display:inline-block}
+  .nav a.cta-link{text-decoration:none;font-weight:600;font-size:15px;border:1px solid var(--accent);color:var(--accent);padding:9px 16px;border-radius:999px}
+
+  .hero{padding:64px 0 40px}
+  .hero .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:48px;align-items:center}
+  .eyebrow{display:inline-block;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);background:var(--panel);border:1px solid var(--border);padding:6px 12px;border-radius:999px;margin-bottom:20px}
+  .hero h1{margin-bottom:18px}
+  .hero .lead{font-size:18px;color:var(--muted);max-width:46ch;margin-bottom:28px}
+  .btns{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;font-weight:600;font-size:16px;padding:14px 24px;border-radius:12px;border:1px solid transparent;transition:transform .15s ease}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-primary{background:var(--accent);color:#1A1408}
+  .btn-ghost{background:transparent;border-color:var(--border);color:var(--text)}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+  .chips span{background:var(--surface);border:1px solid var(--border);padding:6px 11px;border-radius:999px}
+
+  /* карточка «пост» */
+  .post{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+  .post-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border);background:var(--panel);font-size:13px;color:var(--muted)}
+  .post-head .av{width:24px;height:24px;border-radius:50%;background:var(--accent);opacity:.85}
+  .post-body{padding:16px}
+  .post-body .ln{height:9px;border-radius:5px;background:var(--panel2);margin-bottom:9px}
+  .post-body .ln.w1{width:92%}.post-body .ln.w2{width:78%}.post-body .ln.w3{width:85%}.post-body .ln.w4{width:60%}
+  .post-body .media{height:86px;border-radius:9px;background:var(--panel2);margin:12px 0}
+  .post-foot{padding:0 16px 14px;font-size:12.5px;color:var(--muted);display:flex;gap:12px}
+
+  section{padding:56px 0}
+  .sec-head{max-width:62ch;margin-bottom:32px}
+  .sec-head p{color:var(--muted);margin-top:12px;font-size:17px}
+
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px}
+  .card h3{margin-bottom:8px}
+  .card p{color:var(--muted);font-size:15px}
+  .card .num{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;background:var(--panel);color:var(--accent);font-weight:700;font-size:14px;margin-bottom:14px}
+
+  .inside{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .inside ul{display:contents;margin:0;padding:0}
+  .inside li{list-style:none;display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+  .inside .tick{color:var(--accent-2);font-weight:700;flex:0 0 auto}
+  .inside b{display:block;margin-bottom:2px}
+  .inside span{color:var(--muted);font-size:14.5px}
+
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .step{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:22px}
+  .step .n{font-size:13px;font-weight:700;color:var(--accent);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+  .step p{color:var(--muted);font-size:15px;margin-top:6px}
+
+  .safe{background:var(--panel);border:1px solid var(--accent-2);border-radius:var(--radius);padding:28px;display:grid;grid-template-columns:1.1fr .9fr;gap:28px;align-items:center}
+  .safe h2{font-size:clamp(22px,3vw,30px);margin-bottom:12px}
+  .safe p{color:var(--muted);font-size:16px}
+  .safe .badge{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px;font-size:14.5px;color:var(--muted)}
+  .safe .badge b{color:var(--text);display:block;margin-bottom:6px}
+
+  .proof{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+  .proof span,.proof a{background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:9px 15px;font-size:14.5px;text-decoration:none;color:var(--text);transition:border-color .15s ease,color .15s ease}
+  .proof a:hover{border-color:var(--accent);color:var(--accent)}
+
+  .compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .compare .col{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px}
+  .compare .col.good{border-color:var(--accent-2)}
+  .compare h3{margin-bottom:14px;font-size:16px;text-transform:uppercase;letter-spacing:.02em}
+  .compare ul{margin:0;padding:0;list-style:none}
+  .compare li{padding:9px 0 9px 24px;position:relative;color:var(--muted);font-size:15px;border-top:1px solid var(--panel2)}
+  .compare li:first-child{border-top:0}
+  .compare li::before{position:absolute;left:0;top:9px;font-weight:700}
+  .compare .bad li::before{content:"—";color:var(--border)}
+  .compare .good li::before{content:"✓";color:var(--accent-2)}
+
+  .faq{max-width:820px}
+  details{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:4px 20px;margin-bottom:10px}
+  details[open]{border-color:var(--accent)}
+  summary{cursor:pointer;padding:16px 0;font-weight:600;font-size:16px;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:"+";color:var(--accent);font-size:22px;line-height:1;flex:0 0 auto}
+  details[open] summary::after{content:"–"}
+  details p{color:var(--muted);font-size:15px;padding:0 0 18px}
+
+  .price{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start;max-width:760px}
+  .plan{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:26px;display:flex;flex-direction:column}
+  .plan.featured{border-color:var(--accent);box-shadow:0 18px 40px -30px rgba(240,165,74,.6)}
+  .plan .tag{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
+  .plan .amount{font-size:34px;font-weight:700;margin:6px 0 4px}
+  .plan .amount small{font-size:15px;font-weight:500;color:var(--muted)}
+  .plan ul{margin:16px 0 22px;padding:0;list-style:none;font-size:14.5px;color:var(--muted)}
+  .plan li{padding:6px 0 6px 22px;position:relative}
+  .plan li::before{content:"✓";position:absolute;left:0;color:var(--accent-2);font-weight:700}
+  .plan .btn{margin-top:auto;width:100%}
+
+  .final{background:var(--panel);border:1px solid var(--border);border-radius:24px;padding:44px;text-align:center}
+  .final h2{margin-bottom:12px}
+  .final p{color:var(--muted);max-width:56ch;margin:0 auto 26px}
+
+  footer{border-top:1px solid var(--border);padding:28px 0 40px;color:var(--muted);font-size:13.5px}
+  footer .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+
+  /* ---- калькулятор выгоды ---- */
+  .calc{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+  .calc-panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px}
+  .calc-row{margin-bottom:20px}
+  .calc-row:last-child{margin-bottom:0}
+  .calc-row label{display:flex;justify-content:space-between;font-size:14.5px;color:var(--muted);margin-bottom:10px}
+  .calc-row label b{color:var(--text);font-size:16px}
+  input[type=range]{
+    -webkit-appearance:none;width:100%;height:4px;border-radius:2px;
+    background:var(--panel2);outline:none;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none;width:20px;height:20px;border-radius:50%;
+    background:var(--accent);cursor:pointer;border:2px solid var(--bg);
+  }
+  .kpis{display:grid;gap:12px}
+  .kpi{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:18px 20px;display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+  .kpi span{color:var(--muted);font-size:14.5px}
+  .kpi b{font-size:26px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+  .kpi.main{border-color:var(--accent)}
+  .kpi.main b{color:var(--accent)}
+  .calc-note{margin-top:14px;font-size:13px;color:var(--muted)}
+
+  /* ---- сравнительная таблица ---- */
+  .cmp{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;font-size:15px}
+  .cmp th,.cmp td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--panel2)}
+  .cmp thead th{background:var(--panel);font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+  .cmp thead th.bot{color:var(--accent)}
+  .cmp td.bot{background:rgba(240,165,74,.06);color:var(--text);font-weight:600}
+  .cmp td{color:var(--muted)}
+  .cmp tr:last-child td{border-bottom:0}
+
+  @media (max-width:880px){
+    .hero{padding:40px 0 24px}
+    .hero .grid,.safe,.cards,.inside,.steps,.compare,.price{grid-template-columns:1fr;gap:24px}
+    section{padding:40px 0}
+    .final{padding:30px 22px}
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <div class="brand"><span class="dot"></span>Бот-копирайтер</div>
+    <a class="cta-link" href="https://t.me/Talionbross">Написать</a>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="wrap grid">
+      <div>
+        <span class="eyebrow">Для новостных сообществ и городских пабликов</span>
+        <h1>Ваш паблик может писать сам. 20–30 постов в день, без копирайтеров.</h1>
+        <p class="lead">
+          Бот делает рерайт новости меньше чем за минуту — с сохранением смысла и подачи —
+          и сразу публикует на всех площадках. Работает 24/7: без выходных, больничных
+          и «забыл выложить».
+        </p>
+        <div class="btns">
+          <a class="btn btn-primary" href="https://t.me/Talionbross">Взять на 3 дня теста</a>
+          <a class="btn btn-ghost" href="#inside">Что умеет</a>
+        </div>
+        <div class="chips">
+          <span>Добавляется в копирайтеры</span>
+          <span>Без доступа к сообществу</span>
+          <span>Три дня — бесплатно</span>
+        </div>
+      </div>
+
+      <div class="post" aria-hidden="true">
+        <div class="post-head"><span class="av"></span>Ваш паблик · 12 минут назад</div>
+        <div class="post-body">
+          <div class="ln w1"></div>
+          <div class="ln w2"></div>
+          <div class="media"></div>
+          <div class="ln w3"></div>
+          <div class="ln w4"></div>
+        </div>
+        <div class="post-foot"><span>❤ 148</span><span>↻ 23</span><span>опубликовано автоматически</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Какие боли обычно у владельцев паблика</h2>
+        <p>Это не про «хочется инноваций». Это про то, что ломается каждый месяц.</p>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <div class="num">1</div>
+          <h3>Копирайтер не вышел</h3>
+          <p>Заболел, уехал, забыл, ушёл к конкурентам. Паблик встал, охват просел, аудитория уходит к тем, кто пишет.</p>
+        </div>
+        <div class="card">
+          <div class="num">2</div>
+          <h3>Новость вышла, а поста нет</h3>
+          <p>Пока человек прочитал, переписал и свёрстал — новость уже не новость. На городских пабликах скорость решает.</p>
+        </div>
+        <div class="card">
+          <div class="num">3</div>
+          <h3>Зарплата против объёма</h3>
+          <p>Один человек физически не выдаёт 20 качественных постов в день. Двое — это уже оклад, налоги и управление.</p>
+        </div>
+        <div class="card">
+          <div class="num">4</div>
+          <h3>Отпуск = простой</h3>
+          <p>Уехали на неделю — контент встал. Вернулись — охваты просели, и восстанавливать их дольше, чем потерять.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="inside" style="background:var(--panel)">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Что умеет</h2>
+        <p>Не «пишет тексты», а закрывает ежедневную рутину паблика.</p>
+      </div>
+      <div class="inside">
+        <ul>
+          <li><span class="tick">✓</span><span><b>Рерайт за минуту</b><span>Переписывает новость с сохранением смысла и психологического контекста подачи.</span></span></li>
+          <li><span class="tick">✓</span><span><b>Публикация сразу</b><span>Выкладывает на всех подключённых площадках в ту же минуту.</span></span></li>
+          <li><span class="tick">✓</span><span><b>Мониторинг новостных баз</b><span>Следит за источниками и выпускает новость по вашему региону, как только она появилась.</span></span></li>
+          <li><span class="tick">✓</span><span><b>Нужный объём</b><span>Хоть 20 постов в день, хоть 30 — с медиа и подписями. Больше постов — больше охвата.</span></span></li>
+          <li><span class="tick">✓</span><span><b>Разные форматы</b><span>От личного мнения по ситуации до строгого журналистского стиля.</span></span></li>
+          <li><span class="tick">✓</span><span><b>Работает 24/7</b><span>Ночью, в праздники и в отпуске. Без «я устал» и «я в отпуске».</span></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Чего пока не умеем</h2>
+        <p>Честно и заранее — чтобы не было сюрпризов на второй неделе. Всё перечисленное в доработке, но не в текущей версии.</p>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <div class="num">1</div>
+          <h3>Берёт новости с одного сайта</h3>
+          <p>Того, который публикует чаще всех в вашем городе. Все сразу — специально нет: одна новость выходит на 3–5 сайтах, и вы бы получали её трижды. Нужен другой источник — переключаем.</p>
+        </div>
+        <div class="card">
+          <div class="num">2</div>
+          <h3>Картинку берёт из источника</h3>
+          <p>Не ищет подходящую в интернете. Если на снимке водяной знак другого паблика — ставим свою картинку или публикуем без неё. Поиск картинок — в очереди доработок.</p>
+        </div>
+        <div class="card">
+          <div class="num">3</div>
+          <h3>Не публикует видео</h3>
+          <p>Только текст и фото. Для городских новостей это основная часть контента, но если у вас видео-формат — сейчас не подойдёт.</p>
+        </div>
+        <div class="card">
+          <div class="num">4</div>
+          <h3>Из видео берёт кадр</h3>
+          <p>Если новость видео, бот может взять стоп-кадр. Иногда это выглядит слабее самого ролика — в таких случаях лучше поставить свою картинку.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Если у вас не новостное сообщество</h2>
+        <p>Бот не обязан переписывать новости. Его можно настроить под тему вашего паблика — и он будет наполнять его своим контентом по этой теме.</p>
+      </div>
+      <div class="cards">
+        <div class="card">
+          <h3>Под тему сообщества</h3>
+          <p>Психология, родительство, локальный бизнес, здоровье, авто, недвижимость — настраиваем источники, темы и подачу под вашу нишу.</p>
+        </div>
+        <div class="card">
+          <h3>Уникальный текст, а не копипаст</h3>
+          <p>Каждый пост пишется под ваш паблик: свой стиль, свой тон, без одинаковых формулировок из соседних групп.</p>
+        </div>
+        <div class="card">
+          <h3>Сколько нужно — столько и постов</h3>
+          <p>Пять в день или тридцать. Паблик остаётся живым, даже когда у вас нет времени или вдохновения.</p>
+        </div>
+        <div class="card">
+          <h3>Ваши правила</h3>
+          <p>Стоп-темы, запрещённые слова, обязательные рубрики — всё проговариваем на подключении и закрепляем в настройках.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="safe">
+        <div>
+          <h2>Почему это безопасно</h2>
+          <p>
+            Бот добавляется не в администраторы, а в копирайтеры. Доступа к управлению
+            сообществом у него нет — значит, забрать паблик он физически не может.
+            Это проверяется в настройках доступа при подключении.
+          </p>
+        </div>
+        <div class="badge">
+          <b>Роли в сообществе</b>
+          Администратор — управляет, банит, удаляет, передаёт права.<br>
+          Копирайтер — только публикует посты.<br><br>
+          Мы подключаемся второй ролью.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>С кем уже работаем</h2>
+        <p>Мы сами ведём новостные паблики на этом продукте — и знаем, как это выглядит изнутри.</p>
+      </div>
+      <div class="proof">
+        <a href="https://vk.ru/volgograd_svyaz" target="_blank" rel="noopener">На связи Волгоград</a>
+        <a href="https://vk.ru/belgorod__svyaz" target="_blank" rel="noopener">На связи Белгород</a>
+        <a href="https://vk.ru/krasnoyarsk_svyaz" target="_blank" rel="noopener">На связи Красноярск</a>
+      </div>
+      <p style="margin-top:14px;font-size:13.5px;color:var(--muted)">
+        Ленты этих сообществ обновляются каждый день — можно зайти и посмотреть, что бот публикует.
+      </p>
+    </div>
+  </section>
+
+  <section style="background:var(--panel)">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Было / стало</h2>
+        <p>Что меняется в ежедневной работе.</p>
+      </div>
+      <div class="compare">
+        <div class="col bad">
+          <h3>Как обычно</h3>
+          <ul>
+            <li>Посты зависят от настроения и занятости человека</li>
+            <li>Новость приходит с опозданием на часы</li>
+            <li>Отпуск или болезнь останавливают паблик</li>
+            <li>Расходы на штат и постоянный контроль</li>
+          </ul>
+        </div>
+        <div class="col good">
+          <h3>С ботом</h3>
+          <ul>
+            <li>Публикации выходят по графику, каждый день</li>
+            <li>Новость выходит в ту же минуту</li>
+            <li>Отпуск не влияет на паблик</li>
+            <li>Одна подписка вместо оклада</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+  <section>
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Три способа вести паблик</h2>
+        <p>Без прикрас: у каждого варианта есть цена, и не всегда она в деньгах.</p>
+      </div>
+      <table class="cmp">
+        <thead>
+          <tr><th></th><th>Копирайтер</th><th>Своими руками</th><th class="bot">Бот</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Стоимость в месяц</td><td>20 000–30 000 ₽</td><td>бесплатно</td><td class="bot">5 000 ₽</td></tr>
+          <tr><td>Скорость от новости до поста</td><td>часы</td><td>когда дойдут руки</td><td class="bot">меньше минуты</td></tr>
+          <tr><td>Объём</td><td>5–10 постов в день</td><td>сколько хватит сил</td><td class="bot">до 30 постов в день</td></tr>
+          <tr><td>Выходные и отпуск</td><td>болеет, уезжает, увольняется</td><td>паблик встаёт</td><td class="bot">работает 24/7</td></tr>
+          <tr><td>Контроль</td><td>нужно проверять</td><td>полный</td><td class="bot">формат задаёте вы</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+      <div class="sec-head">
+        <h2>Как подключиться</h2>
+        <p>Три шага. Три дня смотрите результат, прежде чем платить.</p>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <div class="n">Шаг 1</div>
+          <h3>Напишите нам</h3>
+          <p>Скажите, какой у вас паблик и сколько постов нужно в день.</p>
+        </div>
+        <div class="step">
+          <div class="n">Шаг 2</div>
+          <h3>Добавьте бота</h3>
+          <p>В копирайтеры сообщества. Настраиваем темы, стиль и расписание.</p>
+        </div>
+        <div class="step">
+          <div class="n">Шаг 3</div>
+          <h3>Три дня теста</h3>
+          <p>Бот пишет и публикует. Вы смотрите на результат и решаете.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap faq">
+      <div class="sec-head">
+        <h2>Частые вопросы</h2>
+      </div>
+      <details open>
+        <summary>Бот может украсть сообщество?</summary>
+        <p>Нет. Для публикации достаточно роли «копирайтер» — она не даёт прав на управление, удаление или передачу сообщества. Администратором бот не становится.</p>
+      </details>
+      <details>
+        <summary>А если бот напишет ерунду?</summary>
+        <p>Первые дни стоит просматривать публикации — как и у нового сотрудника. Формат и стиль настраиваются под ваше сообщество, а замечания мы учитываем: если что-то не устраивает, дорабатываем.</p>
+      </details>
+      <details>
+        <summary>Сколько постов в день он выдаёт?</summary>
+        <p>Столько, сколько нужно: от нескольких до 20–30 в день. Больше качественных постов — больше поводов зайти в паблик.</p>
+      </details>
+      <details>
+        <summary>Что будет, если бот сломается?</summary>
+        <p>Мы поддерживаем продукт и чиним проблемы. Если в течение недели не устраняем ваши замечания — возвращаем деньги за этот период.</p>
+      </details>
+      <details>
+        <summary>Можно отменить подписку?</summary>
+        <p>Да, в любой момент. Подписка помесячная, без «прилипания» на год.</p>
+      </details>
+      <details>
+        <summary>Вы точно не будете писать в мой паблик от моего имени?</summary>
+        <p>Бот публикует посты в вашем сообществе — это его работа. Доступа к личным сообщениям, перепискам и рекламным кабинетам у него нет.</p>
+      </details>
+    </div>
+  </section>
+
+  <section id="vygoda">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Сколько это в пересчёте</h2>
+        <p>Подписка стоит 5 000 ₽ в месяц независимо от объёма. Подвиньте ползунки — увидите цену одного поста у вас.</p>
+      </div>
+
+      <div class="calc">
+        <div class="calc-panel">
+          <div class="calc-row">
+            <label>Постов в день <b id="v-posts">16</b></label>
+            <input type="range" id="posts" min="4" max="50" step="1" value="16">
+          </div>
+          <div class="calc-row">
+            <label>Копирайтер стоит, ₽ в месяц <b id="v-salary">25 000</b></label>
+            <input type="range" id="salary" min="10000" max="60000" step="1000" value="25000">
+          </div>
+          <p class="calc-note">Подписка — 5 000 ₽ в месяц. Первые три дня бесплатно.</p>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><span>Постов в месяц</span><b id="o-month">480</b></div>
+          <div class="kpi main"><span>Стоимость одного поста</span><b id="o-post">10,4 ₽</b></div>
+          <div class="kpi"><span>Экономия в месяц</span><b id="o-save">20 000 ₽</b></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="price" style="background:var(--panel)">
+    <div class="wrap">
+      <div class="sec-head">
+        <h2>Стоимость</h2>
+        <p>Помесячно. Три дня — бесплатно: этого хватает, чтобы оценить качество постов.</p>
+      </div>
+      <div class="price">
+        <div class="plan featured">
+          <div class="tag">Стандарт</div>
+          <h3>Один паблик</h3>
+          <div class="amount">5 000 ₽ <small>/ месяц</small></div>
+          <ul>
+            <li>20–30 постов в день</li>
+            <li>Рерайт и публикация</li>
+            <li>Мониторинг новостных баз</li>
+            <li>Настройка стиля под сообщество</li>
+            <li>Три дня — бесплатно</li>
+          </ul>
+          <a class="btn btn-primary" href="https://t.me/Talionbross">Взять на тест</a>
+        </div>
+        <div class="plan">
+          <div class="tag">Для сетей</div>
+          <h3>Несколько пабликов</h3>
+          <div class="amount">по запросу</div>
+          <ul>
+            <li>Если у вас 2–5 сообществ</li>
+            <li>Общий стиль и разные города</li>
+            <li>Скидка за объём</li>
+            <li>Приоритетная поддержка</li>
+          </ul>
+          <a class="btn btn-ghost" href="https://t.me/Talionbross">Обсудить</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="final">
+        <h2>Три дня на тест</h2>
+        <p>Напишите слово «ТЕСТ» и скажите, какой у вас паблик. Подключим, покажем на ваших темах — платить будете с четвёртого дня, если понравится.</p>
+        <a class="btn btn-primary" href="https://t.me/Talionbross">Написать «ТЕСТ»</a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>© 2026. Бот-копирайтер для новостных сообществ.</div>
+    <div>Подписка помесячная, отмена в любой момент.</div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var posts = document.getElementById('posts');
+  var salary = document.getElementById('salary');
+  if (!posts || !salary) return;
+  var PRICE = 5000;
+
+  function fmt(n) {
+    return n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+  }
+
+  function update() {
+    var p = +posts.value;
+    var sal = +salary.value;
+    var perMonth = p * 30;
+    var perPost = PRICE / perMonth;
+    var save = Math.max(0, sal - PRICE);
+
+    document.getElementById('v-posts').textContent = p;
+    document.getElementById('v-salary').textContent = fmt(sal);
+    document.getElementById('o-month').textContent = fmt(perMonth);
+    document.getElementById('o-post').textContent =
+      perPost.toFixed(1).replace('.', ',') + ' ₽';
+    document.getElementById('o-save').textContent = fmt(save) + ' ₽';
+  }
+
+  posts.addEventListener('input', update);
+  salary.addEventListener('input', update);
+  update();
+})();
+</script>
+
+</body>
+</html>
